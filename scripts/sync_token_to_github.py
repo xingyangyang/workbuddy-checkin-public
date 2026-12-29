@@ -58,6 +58,11 @@ import subprocess
 import sys
 
 AUTH_CANDIDATES_WIN = [
+    # WorkBuddy 国际版 / CodeBuddy IDE 常见的明文登录态命名（www.codebuddy.ai）
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "Tencent-Cloud.genie-ide.info"),
+    os.path.join(os.environ.get("APPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "Tencent-Cloud.genie-ide.info"),
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "Tencent-Cloud.coding-copilot@JetBrains.info"),
+    os.path.join(os.environ.get("APPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "Tencent-Cloud.coding-copilot@JetBrains.info"),
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "workbuddy-desktop.info"),
     os.path.join(os.environ.get("APPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "workbuddy-desktop.info"),
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "CodeBuddyExtension", "Data", "Public", "auth", "workbuddy-desktop-ai.info"),
