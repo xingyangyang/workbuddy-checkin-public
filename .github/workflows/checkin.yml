@@ -72,6 +72,16 @@ jobs:
         run: |
           python scripts/gen_notify_config.py "$HOME/.workbuddy/scripts/notify_config.json"
 
+      - name: 临时网络对比诊断（无凭据）
+        run: |
+          echo "=== curl with headers ==="
+          curl -sS -o /dev/null --max-time 12 -w "http=%{http_code} time=%{time_total}
+" -X POST -H "Content-Type: application/json" -H "X-Refresh-Token: dummy" -H "X-Auth-Refresh-Source: plugin" -H "X-Domain: www.codebuddy.ai" -d "{}" https://www.codebuddy.ai/v2/plugin/auth/token/refresh || true
+          echo "=== urllib with headers ==="
+          python -c "import urllib.request,urllib.error,time; t=time.time(); req=urllib.request.Request('https://www.codebuddy.ai/v2/plugin/auth/token/refresh',data=b'{}',method='POST',headers={'Content-Type':'application/json','X-Refresh-Token':'dummy','X-Auth-Refresh-Source':'plugin','X-Domain':'www.codebuddy.ai'});
+try: urllib.request.urlopen(req,timeout=12)
+except urllib.error.HTTPError as e: print('http',e.code,'time',round(time.time()-t,2))
+except Exception as e: print('ERR',type(e).__name__,round(time.time()-t,2))"
       - name: 环境自检（只读）
         run: python scripts/workbuddy_checkin.py --diagnose
 
