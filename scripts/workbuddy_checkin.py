@@ -238,17 +238,25 @@ def mask_token(t):
     return "<已配置，长度 %d，不回显片段>" % len(t)
 
 
-def refresh_access_token(rt):
+def refresh_access_token(rt, domain=None):
     """用长效令牌换取新的接口令牌。
 
     返回 (access_token, new_refresh_token, err)；成功时 err 为 None。
     该端点不校验 User-Agent，适合云端 / 服务端定时场景。
+    国内版走 copilot.tencent.com；国际版（如 www.codebuddy.ai）走自身域名。
     """
-    req = urllib.request.Request(PLUGIN_API + REFRESH_PATH, data=b"{}", method="POST")
+    d = (domain or "").strip().lower()
+    if d and d != "www.codebuddy.cn":
+        base_api = "https://" + d
+        x_domain = d
+    else:
+        base_api = PLUGIN_API
+        x_domain = PLUGIN_DOMAIN
+    req = urllib.request.Request(base_api + REFRESH_PATH, data=b"{}", method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("X-Refresh-Token", rt)
     req.add_header("X-Auth-Refresh-Source", "plugin")
-    req.add_header("X-Domain", PLUGIN_DOMAIN)
+    req.add_header("X-Domain", x_domain)
     req.add_header("User-Agent", "WorkBuddy-Checkin-Script/2.1")
     try:
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
@@ -292,7 +300,7 @@ def resolve_credential(result):
             return None, None, (
                 "WB_REFRESH_TOKEN 填的是加密信封（5.6.2+ 登录态原样粘贴），云端无法解密。"
                 "请在本机运行 `python scripts/sync_token_to_github.py` 导出**明文**长效令牌后再填入。")
-        new_at, new_rt, err = refresh_access_token(rt)
+        new_at, new_rt, err = refresh_access_token(rt, env_domain)
         if not new_at:
             return None, None, (
                 "长效令牌刷新失败：%s。请在本机重新运行 "
@@ -894,7 +902,7 @@ def diagnose():
                             "（本机运行 sync_token_to_github.py 导出）")
         else:
             # 只做换取尝试，不签到（刷新本身不产生副作用）
-            _at, _new_rt, err = refresh_access_token(rt)
+            _at, _new_rt, err = refresh_access_token(rt, env_domain)
             cred["refresh_ok"] = bool(_at)
             if err:
                 cred["refresh_error"] = err
