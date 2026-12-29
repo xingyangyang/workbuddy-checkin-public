@@ -1,14 +1,16 @@
 name: Network Probe
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: |
+      - name: probe
+        run: |
           for h in copilot.tencent.com www.codebuddy.cn www.codebuddy.ai; do
             echo "=== $h ==="
             getent hosts $h || echo DNS_FAIL
             curl -sS -o /dev/null --max-time 12 -w "http=%{http_code} time=%{time_total}
-" https://$h/v2/plugin/auth/token/refresh -X POST -H "Content-Type: application/json" -d "{}" || true
+" -X POST -H "Content-Type: application/json" -d "{}" "https://$h/v2/plugin/auth/token/refresh" || true
           done
