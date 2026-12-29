@@ -82,6 +82,17 @@ import urllib.request
 import urllib.error
 import urllib.parse
 
+# 部分 CI runner 的 IPv6 出口不可达，而 urllib 不会像 curl 那样自动回退 IPv4，
+# 会导致刷新/签到请求长时间超时。强制本进程使用 IPv4 解析。
+_orig_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+
+
+socket.getaddrinfo = _ipv4_getaddrinfo
+
 # ---- 配置 ----
 def _auth_candidates():
     """按操作系统返回 WorkBuddy 登录态文件候选路径，依次探测。"""
