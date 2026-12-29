@@ -110,7 +110,7 @@ def _auth_candidates():
 
 STATUS_PATH = "/billing/meter/checkin-activity-status"
 CHECKIN_PATH = "/billing/meter/daily-checkin"
-HTTP_TIMEOUT = 10
+HTTP_TIMEOUT = 30
 MAX_RETRY = 1
 VERSION = "2.2.0-ci"
 
