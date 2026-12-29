@@ -1,7 +1,20 @@
 name: WorkBuddy 每日自动签到与成长中心
 
+# ─────────────────────────────────────────────────────────────
+#  WorkBuddy 云端满血自动领积分 · GitHub Actions 版
+#  覆盖：每日签到 100 积分 + 成长中心全家桶（自动派小小熊 Buddy 旅行、
+#        自动收旅行礼物补派、接/领任务奖、断登补登、连登兑换、开盲盒）
+#  凭据（长效令牌优先，适配客户端 5.6.2+）：
+#    WB_REFRESH_TOKEN — 长效令牌，每次运行先换取新鲜接口令牌（推荐）
+#    WB_ACCESS_TOKEN  — 短效接口令牌直通（兼容旧版）
+#  致谢：基于 tslshuli/workbuddy-checkin-public 与 88lin/workbuddy-auto-signin（MIT）
+# ─────────────────────────────────────────────────────────────
+
 on:
   schedule:
+    # GitHub Actions 使用 UTC 时间：
+    # 北京时间 00:15 / 08:15 / 12:15 / 16:15 / 20:15 各跑一次（每约 4 小时轮询）
+    # 既覆盖每日签到，又能把小小熊出去旅行 1~4 小时的礼物及时领完并补派下一趟
     - cron: '15 0,4,8,12,16 * * *'
   workflow_dispatch:
     inputs:
@@ -48,7 +61,7 @@ jobs:
             echo "::error::未配置凭据。请在仓库 Settings → Secrets and variables → Actions 添加「WB_REFRESH_TOKEN」。"
             exit 1
           fi
-          echo "✓ 接口域名：${WB_DOMAIN:-（默认 www.codebuddy.cn）}"
+          echo "✓ 接口域名：${WB_DOMAIN:-（默认 www.workbuddy.cn）}"
 
       - name: 设置 Python
         uses: actions/setup-python@v5
@@ -58,30 +71,6 @@ jobs:
       - name: 生成推送配置（可选）
         run: |
           python scripts/gen_notify_config.py "$HOME/.workbuddy/scripts/notify_config.json"
-
-      - name: 临时网络对比诊断（无凭据）
-        run: |
-          echo "=== curl cn with headers ==="
-          curl -sS -o /dev/null --max-time 12 -w "http=%{http_code} time=%{time_total}\n" -X POST -H "Content-Type: application/json" -H "X-Refresh-Token: dummy" -H "X-Auth-Refresh-Source: plugin" -H "X-Domain: copilot.tencent.com" -d "{}" https://copilot.tencent.com/v2/plugin/auth/token/refresh || true
-          echo "=== curl cn2 with headers ==="
-          curl -sS -o /dev/null --max-time 12 -w "http=%{http_code} time=%{time_total}\n" -X POST -H "Content-Type: application/json" -H "X-Refresh-Token: dummy" -H "X-Auth-Refresh-Source: plugin" -H "X-Domain: www.codebuddy.cn" -d "{}" https://www.codebuddy.cn/v2/plugin/auth/token/refresh || true
-          echo "=== urllib cn with headers ==="
-          python - <<'PY'
-          import urllib.request, urllib.error, time
-          t = time.time()
-          req = urllib.request.Request(
-              "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
-              data=b"{}", method="POST",
-              headers={"Content-Type": "application/json", "X-Refresh-Token": "dummy",
-                       "X-Auth-Refresh-Source": "plugin", "X-Domain": "copilot.tencent.com"})
-          try:
-              urllib.request.urlopen(req, timeout=12)
-              print("urllib OK", round(time.time()-t, 2))
-          except urllib.error.HTTPError as e:
-              print("urllib http", e.code, "time", round(time.time()-t, 2))
-          except Exception as e:
-              print("urllib ERR", type(e).__name__, round(time.time()-t, 2))
-          PY
 
       - name: 环境自检（只读）
         run: python scripts/workbuddy_checkin.py --diagnose
