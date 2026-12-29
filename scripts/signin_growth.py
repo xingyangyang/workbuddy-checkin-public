@@ -62,6 +62,7 @@ import ntpath
 import os
 import plistlib
 import re
+import socket
 import ssl
 import subprocess
 import sys
@@ -72,6 +73,17 @@ import urllib.error
 import urllib.request
 import urllib.parse
 import uuid
+
+# 与 workbuddy_checkin.py 一致：CI runner 上 IPv6 出口不可达时强制走 IPv4
+_orig_getaddrinfo = socket.getaddrinfo
+
+
+def _ipv4_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+
+
+socket.getaddrinfo = _ipv4_getaddrinfo
+
 from contextlib import closing, contextmanager
 from datetime import date, datetime
 
